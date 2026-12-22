@@ -2,29 +2,38 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Vineeta Arya | Co-founder, KryvNexus Technologies</title>
-<meta name="description" content="Vineeta Arya — co-founder of KryvNexus Technologies, an independent studio building privacy-first software across operating systems, VPNs, and local AI. Computer Engineering student and full-stack developer.">
-<meta name="theme-color" content="#0a0b0d">
+<meta name="description" content="Vineeta Arya — co-founder of KryvNexus Technologies, building privacy-first software across operating systems, VPNs, and local AI.">
+<meta name="theme-color" content="#0d1d18">
+<meta name="color-scheme" content="dark">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Vineeta Arya | Co-founder, KryvNexus Technologies">
 <meta property="og:description" content="Co-founder of KryvNexus Technologies — privacy-first software across operating systems, VPNs, and local AI.">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a0b0d'/%3E%3Ctext x='32' y='43' font-family='Arial,sans-serif' font-size='28' font-weight='700' fill='%237c8cf8' text-anchor='middle'%3EVA%3C/text%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-<script>document.documentElement.classList.add('js');</script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230d1d18'/%3E%3Ctext x='32' y='43' font-family='Arial,sans-serif' font-size='28' font-weight='700' fill='%23f3b54a' text-anchor='middle'%3EVA%3C/text%3E%3C/svg%3E">
+<script>document.documentElement.classList.add('js');if(!window.matchMedia||!window.matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('name-dock-ready');</script>
+<noscript><style>.reveal{opacity:1!important;transform:none!important}.term-line{opacity:1!important}</style></noscript>
 <link rel="stylesheet" href="styles.css">
 </head>
 <body id="top">
 
 <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
 
+<!-- Custom cursor (fine pointers only) -->
+<div class="cursor" id="cursor" aria-hidden="true">
+  <span class="cursor-orbit" id="cursorOrbit"><span class="cursor-ring"><i class="cursor-sat"></i></span></span>
+  <span class="cursor-core"></span>
+  <span class="cursor-label" id="cursorLabel"></span>
+</div>
+
+<!-- Hero-name scroll morph overlay -->
+<div class="name-morph" id="nameMorph" aria-hidden="true"></div>
+
 <!-- ================= NAV ================= -->
 <header class="nav" id="nav">
   <div class="container nav-inner">
-    <a href="#top" class="brand" aria-label="Vineeta Arya — home">Vineeta<span>.</span></a>
+    <a href="#top" class="brand" id="brand" aria-label="Vineeta Arya — home"><span>V</span><span>i</span><span>n</span><span>e</span><span>e</span><span>t</span><span>a</span><span class="accent">.</span></a>
     <nav class="nav-links" aria-label="Primary">
       <a href="#about">About</a>
       <a href="#studio">KryvNexus</a>
@@ -34,7 +43,7 @@
       <a href="#stack">Stack</a>
       <a href="#contact">Contact</a>
     </nav>
-    <a href="#contact" class="nav-cta">Let's talk</a>
+    <a href="#contact" class="nav-cta" data-cursor="TALK">Let's talk</a>
     <button class="nav-toggle" id="navToggle" type="button" aria-label="Toggle navigation" aria-expanded="false" aria-controls="mobileMenu">
       <span></span><span></span><span></span>
     </button>
@@ -57,9 +66,9 @@
   <div class="container hero-grid">
     <div class="hero-copy">
       <span class="badge"><i class="dot"></i>Co-founder · KryvNexus Technologies</span>
-      <h1>Vineeta Arya<span class="accent">.</span></h1>
+      <h1 class="hero-name" id="heroName" aria-label="Vineeta Arya."><span class="name-row">Vineeta</span><span class="name-row">Arya<span class="accent">.</span></span></h1>
       <p class="hero-role">Co-founder @ KryvNexus Technologies<span class="sep">/</span>CSE Student</p>
-      <p class="hero-lede">I co-founded KryvNexus Technologies — an independent software studio building privacy-first software across operating systems, VPNs, and local AI. I also build full-stack, AI/NLP, and real-time systems of my own.</p>
+      <p class="hero-lede">I'm co-founder at KryvNexus Technologies — an independent studio building privacy-first software across OS, VPN, and local AI.</p>
 
       <div class="hero-stats" aria-label="GitHub highlights">
         <div class="hero-stat"><b data-stat="contrib">—</b><span>Contributions</span></div>
@@ -68,8 +77,8 @@
       </div>
 
       <div class="hero-actions">
-        <a href="#studio" class="btn btn-primary">Explore KryvNexus <span class="arrow">→</span></a>
-        <a href="#projects" class="btn btn-ghost">View my work <span class="arrow">→</span></a>
+        <a href="#studio" class="btn btn-primary" data-cursor="GO">Explore KryvNexus <span class="arrow">→</span></a>
+        <a href="#projects" class="btn btn-ghost" data-cursor="VIEW">View my work <span class="arrow">→</span></a>
       </div>
     </div>
 
@@ -82,16 +91,16 @@
         <div class="term-body" aria-hidden="true">
           <div class="term-line" style="--d:.05s"><span class="term-prompt">$</span><span class="term-cmd">cat about.txt</span></div>
           <div class="term-line out" style="--d:.25s"><b>Vineeta Arya</b> — Co-founder, KryvNexus Technologies</div>
-          <div class="term-line out" style="--d:.40s">Computer Engineering Student · Pune, India</div>
-          <div class="term-line out" style="--d:.55s">Focus: privacy-first software · full-stack · AI/NLP</div>
+          <div class="term-line out" style="--d:.40s">CSE Student · Pune, India</div>
+          <div class="term-line out" style="--d:.55s">Focus: privacy-first · full-stack · AI/NLP</div>
           <div class="term-line gap"></div>
           <div class="term-line" style="--d:.75s"><span class="term-prompt">$</span><span class="term-cmd">ls ~/kryvnexus</span></div>
-          <div class="term-line out" style="--d:.90s">krynara-os/   kryvnox-vpn/   kryvcord/</div>
+          <div class="term-line out" style="--d:.90s">krynara-os/  kryvnox-vpn/  kryvcord/</div>
           <div class="term-line gap"></div>
-          <div class="term-line" style="--d:1.10s"><span class="term-prompt">$</span><span class="term-cmd">cat now.txt</span></div>
-          <div class="term-line out" style="--d:1.25s">Building Krynara-OS with Orion AI</div>
-          <div class="term-line out" style="--d:1.40s">Training Intern @ Sumago Company</div>
-          <div class="term-line" style="--d:1.60s"><span class="term-prompt">$</span><span class="term-cursor"></span></div>
+          <div class="term-line" style="--d:1.05s"><span class="term-prompt">$</span><span class="term-cmd">cat journey.txt</span></div>
+          <div class="term-line out" style="--d:1.20s">Building Krynara-OS with Orion AI</div>
+          <div class="term-line out" style="--d:1.35s">Training Intern @ Sumago (May–Jul 2026)</div>
+          <div class="term-line" style="--d:1.50s"><span class="term-prompt">$</span><span class="term-cursor"></span></div>
         </div>
       </div>
     </div>
@@ -103,25 +112,20 @@
   <div class="container">
     <div class="section-head reveal">
       <span class="eyebrow">01 — About</span>
-      <h2>Co-founder first, student always.</h2>
-      <p class="lede">I like taking an idea from a rough sketch to something people can actually open and use.</p>
+      <h2>Co-founder first, <span class="gold">student</span> always.</h2>
+      <p class="lede">The short version of who I am and what I'm building.</p>
     </div>
 
     <div class="about-grid">
       <div class="about-copy reveal">
         <h3>I turn ideas into software that ships.</h3>
-        <p>I'm Vineeta, co-founder of KryvNexus Technologies — an independent software studio building privacy-first software across operating systems, VPNs, and local AI. Alongside the studio, I study Computer Engineering at GRWP Tasgaon College (Pune division).</p>
-        <p>At KryvNexus I work with the team on Krynara-OS, while sharpening my full-stack, AI/NLP, and real-time skills through hands-on projects and a training internship at Sumago Company.</p>
-        <div class="about-actions">
-          <a href="https://github.com/KryvNexus-Technologies" class="btn btn-ghost btn-sm" target="_blank" rel="noopener">KryvNexus <span class="arrow">↗</span></a>
-          <a href="https://github.com/vinnu8" class="btn btn-ghost btn-sm" target="_blank" rel="noopener">GitHub <span class="arrow">↗</span></a>
-          <a href="https://linkedin.com/in/vineeta-arya-aa9612394" class="btn btn-ghost btn-sm" target="_blank" rel="noopener">LinkedIn <span class="arrow">↗</span></a>
-        </div>
+        <p>I'm Vineeta, co-founder of KryvNexus Technologies — an independent studio building privacy-first software across operating systems, VPNs, and local AI.</p>
+        <p>Currently building Krynara-OS with the KryvNexus team and studying Computer Engineering at GRWP Tasgaon College. I completed a training internship at Sumago Company (May–July 2026).</p>
       </div>
 
       <aside class="profile-card reveal" style="--delay:.1s">
         <div class="profile-top">
-          <img src="https://avatars.githubusercontent.com/u/253489099?v=4" alt="Vineeta Arya" width="64" height="64" loading="lazy">
+          <span class="avatar" data-initials="VA"><img src="https://avatars.githubusercontent.com/u/253489099?v=4" alt="Vineeta Arya" width="64" height="64" loading="lazy" onerror="this.remove()"></span>
           <div>
             <b>Vineeta Arya</b>
             <span>@vinnu8 · Pune, India</span>
@@ -129,10 +133,8 @@
         </div>
         <dl class="fact-list">
           <div class="fact"><dt>Role</dt><dd>Co-founder · KryvNexus Technologies</dd></div>
-          <div class="fact"><dt>College</dt><dd>GRWP Tasgaon College · Pune division</dd></div>
-          <div class="fact"><dt>Focus</dt><dd>Privacy-first software · Full-stack · AI/NLP</dd></div>
-          <div class="fact"><dt>Currently</dt><dd>Krynara-OS @ KryvNexus · Intern @ Sumago</dd></div>
-          <div class="fact"><dt>Status</dt><dd><i class="status-dot"></i>Open to internships &amp; collaborations</dd></div>
+          <div class="fact"><dt>Focus</dt><dd>Privacy-first · Full-stack · AI/NLP</dd></div>
+          <div class="fact"><dt>Status</dt><dd><i class="status-dot"></i>Open to collaborations</dd></div>
         </dl>
       </aside>
     </div>
@@ -144,19 +146,18 @@
   <div class="container">
     <div class="section-head reveal">
       <span class="eyebrow">02 — KryvNexus</span>
-      <h2>Co-founder at KryvNexus Technologies.</h2>
-      <p class="lede">I co-founded KryvNexus Technologies with Emmad Safdar in October 2026 — an independent software studio building privacy-first, user-owned software across VPN, operating systems, and local AI.</p>
+      <h2>Co-founder at <span class="gold">KryvNexus</span>.</h2>
+      <p class="lede">An independent studio building privacy-first software, founded by Emmad Safdar in October 2026. I joined later that year as co-founder.</p>
     </div>
 
     <div class="studio-banner reveal">
       <div class="studio-id">
-        <img src="https://avatars.githubusercontent.com/u/369128293?v=4" alt="KryvNexus Technologies" width="52" height="52" loading="lazy">
+        <span class="avatar avatar-square" data-initials="KN"><img src="https://avatars.githubusercontent.com/u/369128293?v=4" alt="KryvNexus Technologies" width="52" height="52" loading="lazy" onerror="this.remove()"></span>
         <div>
           <div class="studio-name">KryvNexus Technologies <span class="studio-flag">Co-founder</span></div>
-          <p class="studio-meta">Independent software studio · Est. October 2026 · Privacy-first by design</p>
+          <p class="studio-meta">Independent software studio · Est. October 2026</p>
         </div>
       </div>
-      <a href="https://github.com/KryvNexus-Technologies" class="btn btn-ghost btn-sm" target="_blank" rel="noopener">Org on GitHub <span class="arrow">↗</span></a>
     </div>
 
     <div class="studio-grid">
@@ -166,13 +167,8 @@
           <span class="status-pill complete">I work on this</span>
         </div>
         <h3>Krynara OS</h3>
-        <p>A personal operating system with Orion AI, built-in VPN, Krynara Browser, and Sunset Mode — privacy-first by design.</p>
-        <div class="tags">
-          <span>Privacy-first</span><span>Orion AI</span><span>Built-in VPN</span><span>Krynara Browser</span>
-        </div>
-        <div class="project-links">
-          <a href="https://github.com/emmadleo9/Krynara-OS" class="btn btn-ghost btn-sm" target="_blank" rel="noopener">View project <span class="arrow">↗</span></a>
-        </div>
+        <p>Personal OS with Orion AI, built-in VPN, Krynara Browser, and Sunset Mode.</p>
+        <div class="tags"><span>Orion AI</span><span>Built-in VPN</span><span>Privacy-first</span></div>
       </article>
 
       <article class="studio-card reveal" style="--delay:.08s">
@@ -181,13 +177,8 @@
           <span class="studio-badge">Studio project</span>
         </div>
         <h3>Kryvnox VPN</h3>
-        <p>A privacy-first VPN client built with Flutter, Kotlin, and Go on WireGuard and sing-box — with kill switch, split tunneling, and multi-hop routing.</p>
-        <div class="tags">
-          <span>Flutter</span><span>Kotlin</span><span>Go</span><span>WireGuard</span><span>sing-box</span>
-        </div>
-        <div class="project-links">
-          <a href="https://github.com/emmadleo9/Kryvnox_VPN" class="btn btn-ghost btn-sm" target="_blank" rel="noopener">View project <span class="arrow">↗</span></a>
-        </div>
+        <p>Privacy-first VPN client with kill switch, split tunneling, and multi-hop routing.</p>
+        <div class="tags"><span>Flutter</span><span>Kotlin</span><span>Go</span></div>
       </article>
 
       <article class="studio-card reveal" style="--delay:.16s">
@@ -196,13 +187,8 @@
           <span class="studio-badge">Studio project</span>
         </div>
         <h3>Kryvcord</h3>
-        <p>A communication platform built under KryvNexus Technologies, focused on privacy and putting users in control of their conversations.</p>
-        <div class="tags">
-          <span>Privacy</span><span>User control</span><span>Communication</span>
-        </div>
-        <div class="project-links">
-          <a href="https://github.com/emmadleo9/Kryvcord" class="btn btn-ghost btn-sm" target="_blank" rel="noopener">View project <span class="arrow">↗</span></a>
-        </div>
+        <p>Communication platform focused on privacy and user control.</p>
+        <div class="tags"><span>Privacy</span><span>User control</span></div>
       </article>
     </div>
   </div>
@@ -213,13 +199,13 @@
   <div class="container">
     <div class="section-head reveal">
       <span class="eyebrow">03 — Activity</span>
-      <h2>GitHub, live.</h2>
-      <p class="lede">Contributions, repositories, and activity pulled straight from GitHub — no screenshots, no hardcoded numbers.</p>
+      <h2>GitHub, <span class="gold">live</span>.</h2>
+      <p class="lede">Contributions and activity, pulled straight from GitHub.</p>
     </div>
 
     <div class="stats-grid reveal">
-      <div class="stat-cell"><div class="stat-num" data-stat="contrib">—</div><div class="stat-lbl">Contributions · 12 mo</div></div>
-      <div class="stat-cell"><div class="stat-num" data-stat="repos">—</div><div class="stat-lbl">Public repositories</div></div>
+      <div class="stat-cell"><div class="stat-num" data-stat="contrib">—</div><div class="stat-lbl">Contributions</div></div>
+      <div class="stat-cell"><div class="stat-num" data-stat="repos">—</div><div class="stat-lbl">Repositories</div></div>
       <div class="stat-cell"><div class="stat-num" data-stat="active">—</div><div class="stat-lbl">Active days</div></div>
       <div class="stat-cell"><div class="stat-num" data-stat="best">—</div><div class="stat-lbl">Best day</div></div>
     </div>
@@ -248,7 +234,7 @@
 
       <div class="graph-foot">
         <span id="graphRange">Last 12 months</span>
-        <span class="legend" aria-hidden="true">Less <i class="cal-cell l0"></i><i class="cal-cell l1"></i><i class="cal-cell l2"></i><i class="cal-cell l3"></i><i class="cal-cell l4"></i> More</span>
+        <span class="legend" aria-hidden="true">Less <i class="cal-cell l0"></i><i class="cal-cell l1"></i><i class="cal-cell l3"></i> More</span>
       </div>
     </div>
   </div>
@@ -259,8 +245,8 @@
   <div class="container">
     <div class="section-head reveal">
       <span class="eyebrow">04 — Projects</span>
-      <h2>What I build.</h2>
-      <p class="lede">Beyond the studio: personal projects across AI/NLP, real-time collaboration, and full-stack development — each labelled by real status.</p>
+      <h2>What I <span class="gold">build</span>.</h2>
+      <p class="lede">Personal projects beyond the studio.</p>
     </div>
 
     <div class="project-stack" id="projectStack">
@@ -271,24 +257,13 @@
           <div class="project-main">
             <div class="project-top">
               <span class="project-index">01 / 04</span>
-              <span class="status-pill live">Live demo</span>
+              <span class="status-pill live">Live</span>
             </div>
             <h3>CollaboDraw</h3>
-            <p class="project-desc">A real-time collaborative whiteboard built with Spring Boot and STOMP over WebSockets. Multiple users draw on a shared canvas with live cursors, presence indicators, and Google OAuth2 sign-in.</p>
-            <ul class="project-points">
-              <li>Board sync over STOMP channels — presence, cursors, elements and versions</li>
-              <li>Spring Security form login plus Google OAuth2</li>
-              <li>Deployed on Render with an automated GitHub Actions pipeline</li>
-            </ul>
-            <div class="tags">
-              <span>Java 21</span><span>Spring Boot</span><span>WebSocket / STOMP</span><span>Thymeleaf</span><span>MySQL</span>
-            </div>
-            <div class="project-links">
-              <a href="https://collabodraw-6oql.onrender.com" class="btn btn-primary btn-sm" target="_blank" rel="noopener">Live demo <span class="arrow">↗</span></a>
-              <a href="https://github.com/vinnu8/CollaboDraw" class="btn btn-ghost btn-sm" target="_blank" rel="noopener">GitHub <span class="arrow">↗</span></a>
-            </div>
+            <p class="project-desc">Real-time collaborative whiteboard with live cursors, presence, and Google sign-in.</p>
+            <div class="tags"><span>Java 21</span><span>Spring Boot</span><span>WebSocket</span></div>
           </div>
-          <div class="project-cover" data-tilt aria-hidden="true">
+          <div class="project-cover" data-tilt data-cursor="TILT" aria-hidden="true">
             <span class="cover-kicker">Realtime · OSDC Winter of Code 2026</span>
             <span class="cover-mark">CD</span>
             <span class="cover-num">01</span>
@@ -305,20 +280,10 @@
               <span class="status-pill complete">Complete</span>
             </div>
             <h3>QueryGenie</h3>
-            <p class="project-desc">A query builder for your own CSV files. Sign in, upload a dataset up to 10 MB, and ask questions in plain English to generate read-only SQL against an in-memory SQLite copy.</p>
-            <ul class="project-points">
-              <li>Local question-to-SQL helper for common analytics requests</li>
-              <li>PBKDF2-HMAC-SHA256 password hashing with a local SQLite account store</li>
-              <li>Read-only, time-limited queries capped at 500 rows</li>
-            </ul>
-            <div class="tags">
-              <span>Python</span><span>Streamlit</span><span>SQLite</span><span>NLP</span>
-            </div>
-            <div class="project-links">
-              <a href="https://github.com/vinnu8/QueryGenie" class="btn btn-ghost btn-sm" target="_blank" rel="noopener">GitHub <span class="arrow">↗</span></a>
-            </div>
+            <p class="project-desc">Ask questions about your CSV files in plain English and get read-only SQL back.</p>
+            <div class="tags"><span>Python</span><span>Streamlit</span><span>NLP</span></div>
           </div>
-          <div class="project-cover" data-tilt aria-hidden="true">
+          <div class="project-cover" data-tilt data-cursor="TILT" aria-hidden="true">
             <span class="cover-kicker">AI · NLP · Analytics</span>
             <span class="cover-mark">QG</span>
             <span class="cover-num">02</span>
@@ -335,19 +300,10 @@
               <span class="status-pill complete">Complete</span>
             </div>
             <h3>Shopify Recommender Chatbot</h3>
-            <p class="project-desc">A conversational product-recommendation chatbot for Shopify stores — a Python/Flask backend serving a web chat interface that helps shoppers find products through conversation.</p>
-            <ul class="project-points">
-              <li>Flask backend with a browser-based chat frontend</li>
-              <li>Conversational product discovery flow for store catalogues</li>
-            </ul>
-            <div class="tags">
-              <span>Python</span><span>Flask</span><span>HTML</span><span>CSS</span>
-            </div>
-            <div class="project-links">
-              <a href="https://github.com/vinnu8/Shopify-Recommender-Chatbot" class="btn btn-ghost btn-sm" target="_blank" rel="noopener">GitHub <span class="arrow">↗</span></a>
-            </div>
+            <p class="project-desc">Conversational product-recommendation chatbot for Shopify stores.</p>
+            <div class="tags"><span>Python</span><span>Flask</span><span>Chatbot</span></div>
           </div>
-          <div class="project-cover" data-tilt aria-hidden="true">
+          <div class="project-cover" data-tilt data-cursor="TILT" aria-hidden="true">
             <span class="cover-kicker">Python · Flask · Chatbot</span>
             <span class="cover-mark">SR</span>
             <span class="cover-num">03</span>
@@ -364,20 +320,10 @@
               <span class="status-pill progress">In progress</span>
             </div>
             <h3>JavaScript → MERN</h3>
-            <p class="project-desc">A structured learning repository tracking my path from JavaScript fundamentals to the MERN stack — DOM, async/await, APIs, React, Node, Express, and MongoDB.</p>
-            <ul class="project-points">
-              <li>Mini apps built so far: Smart Tip Calculator, Quiz App, To-do App</li>
-              <li>Roadmap: JS fundamentals → DOM → async → React → Node → MongoDB</li>
-              <li>Next up: Notes App, Weather App, Movie Explorer</li>
-            </ul>
-            <div class="tags">
-              <span>JavaScript</span><span>HTML5</span><span>CSS3</span><span>React · next</span><span>Node.js · next</span><span>MongoDB · next</span>
-            </div>
-            <div class="project-links">
-              <a href="https://github.com/vinnu8/javascript-to-mern" class="btn btn-ghost btn-sm" target="_blank" rel="noopener">GitHub <span class="arrow">↗</span></a>
-            </div>
+            <p class="project-desc">My path from JavaScript fundamentals to the MERN stack, built in public.</p>
+            <div class="tags"><span>JavaScript</span><span>React · next</span><span>Node.js · next</span></div>
           </div>
-          <div class="project-cover" data-tilt aria-hidden="true">
+          <div class="project-cover" data-tilt data-cursor="TILT" aria-hidden="true">
             <span class="cover-kicker">Learning in public</span>
             <span class="cover-mark">JM</span>
             <span class="cover-num">04</span>
@@ -385,10 +331,6 @@
         </div>
       </article>
 
-    </div>
-
-    <div class="section-cta reveal">
-      <a href="https://github.com/vinnu8?tab=repositories" class="btn btn-ghost" target="_blank" rel="noopener">Explore all repositories <span class="arrow">↗</span></a>
     </div>
   </div>
 </section>
@@ -398,8 +340,8 @@
   <div class="container">
     <div class="section-head reveal">
       <span class="eyebrow">05 — Experience</span>
-      <h2>Experience &amp; training.</h2>
-      <p class="lede">Co-founding a software studio, interning, and studying — all at once.</p>
+      <h2>Experience &amp; <span class="gold">training</span>.</h2>
+      <p class="lede">Building at KryvNexus. Trained at Sumago. Studying engineering.</p>
     </div>
 
     <div class="xp-list">
@@ -408,19 +350,19 @@
         <div class="xp-body">
           <h3>Co-founder</h3>
           <div class="xp-org">KryvNexus Technologies · Krynara-OS</div>
-          <p>Co-founded KryvNexus Technologies, an independent software studio building privacy-first software across VPN, operating systems, and local AI. My focus is Krynara-OS — a personal operating system with Orion AI, built-in VPN, Krynara Browser, and Sunset Mode.</p>
-          <div class="xp-tags"><span>Studio building</span><span>Krynara-OS</span><span>Privacy-first software</span></div>
+          <p>Joined the studio as co-founder, helping build privacy-first software. Currently focused on Krynara-OS with Orion AI, built-in VPN, Krynara Browser, and Sunset Mode.</p>
+          <div class="xp-tags"><span>Studio building</span><span>Krynara-OS</span><span>Privacy-first</span></div>
         </div>
         <span class="xp-badge accent">Co-founder</span>
       </article>
 
       <article class="xp-row reveal" style="--delay:.08s">
-        <div class="xp-when">2026</div>
+        <div class="xp-when">May — July 2026</div>
         <div class="xp-body">
           <h3>Training Intern</h3>
           <div class="xp-org">Sumago Company</div>
-          <p>Software development training internship focused on full-stack development, API integration, and delivering practical projects in a professional team environment.</p>
-          <div class="xp-tags"><span>Full-stack</span><span>API integration</span><span>Team workflow</span></div>
+          <p>Software development training internship focused on full-stack development and API integration.</p>
+          <div class="xp-tags"><span>Full-stack</span><span>API integration</span></div>
         </div>
         <span class="xp-badge">Internship</span>
       </article>
@@ -430,7 +372,7 @@
         <div class="xp-body">
           <h3>B.E. Computer Engineering</h3>
           <div class="xp-org">GRWP Tasgaon College · Pune division</div>
-          <p>Studying computer engineering with a focus on software development, full-stack systems, and applied AI.</p>
+          <p>Studying computer engineering with a focus on full-stack systems and applied AI.</p>
         </div>
         <span class="xp-badge muted">Education</span>
       </article>
@@ -443,8 +385,8 @@
   <div class="container">
     <div class="section-head reveal">
       <span class="eyebrow">06 — Stack</span>
-      <h2>Tools I build with.</h2>
-      <p class="lede">What I use today, plus what I'm actively learning.</p>
+      <h2>Tools I <span class="gold">build</span> with.</h2>
+      <p class="lede">What I use today — and what I'm learning.</p>
     </div>
 
     <div class="stack-grid">
@@ -453,24 +395,16 @@
         <div class="stack-tags"><span>Java</span><span>JavaScript</span><span>Python</span><span>SQL</span></div>
       </div>
       <div class="stack-card reveal" style="--delay:.06s">
-        <div class="stack-head"><span class="stack-idx">02</span><h3>Frontend</h3></div>
+        <div class="stack-head"><span class="stack-idx">02</span><h3>Web</h3></div>
         <div class="stack-tags"><span>HTML5</span><span>CSS3</span><span>Thymeleaf</span><span>React · learning</span></div>
       </div>
       <div class="stack-card reveal" style="--delay:.12s">
-        <div class="stack-head"><span class="stack-idx">03</span><h3>Backend</h3></div>
-        <div class="stack-tags"><span>Spring Boot</span><span>Flask</span><span>REST APIs</span><span>Node.js · learning</span></div>
+        <div class="stack-head"><span class="stack-idx">03</span><h3>Backend &amp; AI</h3></div>
+        <div class="stack-tags"><span>Spring Boot</span><span>Flask</span><span>REST APIs</span><span>NLP</span></div>
       </div>
-      <div class="stack-card reveal">
-        <div class="stack-head"><span class="stack-idx">04</span><h3>AI &amp; Data</h3></div>
-        <div class="stack-tags"><span>NLP</span><span>Streamlit</span><span>SQLite</span><span>CSV analytics</span></div>
-      </div>
-      <div class="stack-card reveal" style="--delay:.06s">
-        <div class="stack-head"><span class="stack-idx">05</span><h3>Real-time &amp; Auth</h3></div>
-        <div class="stack-tags"><span>WebSocket</span><span>STOMP</span><span>Spring Security</span><span>Google OAuth2</span></div>
-      </div>
-      <div class="stack-card reveal" style="--delay:.12s">
-        <div class="stack-head"><span class="stack-idx">06</span><h3>Tools &amp; Deploy</h3></div>
-        <div class="stack-tags"><span>Git</span><span>GitHub Actions</span><span>Maven</span><span>Render</span><span>Docker · learning</span></div>
+      <div class="stack-card reveal" style="--delay:.18s">
+        <div class="stack-head"><span class="stack-idx">04</span><h3>Tools &amp; Deploy</h3></div>
+        <div class="stack-tags"><span>Git</span><span>GitHub Actions</span><span>Maven</span><span>Docker · learning</span></div>
       </div>
     </div>
   </div>
@@ -481,32 +415,15 @@
   <div class="container">
     <div class="section-head center reveal">
       <span class="eyebrow">07 — Contact</span>
-      <h2>Let's build something.</h2>
-      <p class="lede">Open to internships, collaborations, and interesting problems. Reach out to me — or to KryvNexus Technologies — through any channel below.</p>
-    </div>
-
-    <div class="contact-grid">
-      <a class="contact-card reveal" href="https://github.com/KryvNexus-Technologies" target="_blank" rel="noopener">
-        <span class="contact-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 3 7v10l9 5 9-5V7l-9-5Z"/><path d="m3 7 9 5 9-5M12 12v10"/></svg></span>
-        <b>KryvNexus Technologies</b>
-        <span class="contact-val">github.com/KryvNexus-Technologies</span>
-      </a>
-      <!-- TODO: replace this placeholder email with the real address before deploying -->
-      <a class="contact-card reveal" style="--delay:.08s" href="mailto:vineeta.arya.contact@example.com">
-        <span class="contact-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></span>
-        <b>Email</b>
-        <span class="contact-val">vineeta.arya.contact@example.com</span>
-      </a>
-      <a class="contact-card reveal" style="--delay:.16s" href="https://github.com/vinnu8" target="_blank" rel="noopener">
-        <span class="contact-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2.2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.6 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .3"/></svg></span>
-        <b>GitHub</b>
-        <span class="contact-val">github.com/vinnu8</span>
-      </a>
-      <a class="contact-card reveal" style="--delay:.24s" href="https://linkedin.com/in/vineeta-arya-aa9612394" target="_blank" rel="noopener">
-        <span class="contact-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.45 20.45h-3.56v-5.57c0-1.33-.02-3.04-1.85-3.04-1.85 0-2.13 1.45-2.13 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.13 2.06 2.06 0 0 1 0 4.13zM7.12 20.45H3.55V9h3.57v11.45zM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0z"/></svg></span>
-        <b>LinkedIn</b>
-        <span class="contact-val">linkedin.com/in/vineeta-arya-aa9612394</span>
-      </a>
+      <h2>Let's build <span class="gold">something</span>.</h2>
+      <p class="lede">Open to collaborations and interesting problems.</p>
+      <span class="contact-note"><i class="status-dot"></i>Pune, India · Remote-friendly</span>
+      <div class="contact-actions">
+        <button type="button" class="btn btn-primary" data-contact="email" data-cursor="MAIL">Email</button>
+        <button type="button" class="btn btn-ghost" data-contact="github" data-cursor="OPEN">GitHub</button>
+        <button type="button" class="btn btn-ghost" data-contact="linkedin" data-cursor="OPEN">LinkedIn</button>
+        <button type="button" class="btn btn-ghost" data-contact="kryvnexus" data-cursor="VISIT">KryvNexus</button>
+      </div>
     </div>
   </div>
 </section>
@@ -514,12 +431,21 @@
 </main>
 
 <footer class="footer">
+  <div class="container">
+    <div class="privacy-receipt" id="privacyReceipt" role="note" aria-label="Privacy receipt">
+      <span class="receipt-title">Privacy receipt</span>
+      <span class="receipt-items">
+        <span>cookies: <b id="receiptCookies">0</b></span>
+        <span>trackers: <b>0</b></span>
+        <span>storage: <b id="receiptStorage">none</b></span>
+        <span>external scripts: <b id="receiptScripts">0</b></span>
+        <span>page weight: <b id="receiptWeight">—</b></span>
+      </span>
+    </div>
+  </div>
   <div class="container footer-inner">
     <span>© 2026 Vineeta Arya · Co-founder, KryvNexus Technologies</span>
     <div class="footer-links">
-      <a href="https://github.com/KryvNexus-Technologies" target="_blank" rel="noopener">KryvNexus</a>
-      <a href="https://github.com/vinnu8" target="_blank" rel="noopener">GitHub</a>
-      <a href="https://linkedin.com/in/vineeta-arya-aa9612394" target="_blank" rel="noopener">LinkedIn</a>
       <a href="#top">Back to top ↑</a>
     </div>
   </div>

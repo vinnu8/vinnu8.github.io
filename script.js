@@ -1,6 +1,6 @@
 /* ============================================================
    Vineeta Arya — Portfolio
-   Nav, reveal animations, sticky project deck, live GitHub data
+   Nav, animations, sticky project deck, live GitHub data
    ============================================================ */
 (() => {
   'use strict';
@@ -10,11 +10,20 @@
   const CONTRIB_API = `https://github-contributions-api.jogruber.de/v4/${GITHUB_USER}?y=last`;
   const CONTRIB_FALLBACK_API = `https://github-contributions-api.deno.dev/${GITHUB_USER}.json`;
 
-  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const mq = (query) =>
+    typeof window.matchMedia === 'function'
+      ? window.matchMedia(query)
+      : { matches: false, addEventListener: null };
+
+  const reduceMotion = mq('(prefers-reduced-motion: reduce)').matches;
+  const finePointer = mq('(hover: hover) and (pointer: fine)').matches;
 
   const $ = (sel, ctx = document) => ctx.querySelector(sel);
   const $$ = (sel, ctx = document) => Array.from(ctx.querySelectorAll(sel));
   const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
+  const clear = (el) => {
+    while (el && el.firstChild) el.removeChild(el.firstChild);
+  };
 
   /* ------------------------------------------------------------
      Scroll dispatcher (one rAF-throttled listener for everything)
@@ -33,6 +42,9 @@
 
   window.addEventListener('scroll', requestScrollUpdate, { passive: true });
   window.addEventListener('resize', requestScrollUpdate);
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(requestScrollUpdate).catch(() => {});
+  }
 
   /* ------------------------------------------------------------
      Nav: mobile menu, active link, scrolled state, progress bar
@@ -52,12 +64,20 @@
     navToggle.addEventListener('click', () => {
       setMenu(navToggle.getAttribute('aria-expanded') !== 'true');
     });
-    $$('a', mobileMenu).forEach((a) => a.addEventListener('click', () => setMenu(false)));
+    $$('a', mobileMenu).forEach((a) =>
+      a.addEventListener('click', () => setMenu(false))
+    );
     window.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') setMenu(false);
     });
     window.addEventListener('resize', () => {
       if (window.innerWidth > 900) setMenu(false);
+    });
+    document.addEventListener('pointerdown', (e) => {
+      if (!mobileMenu.classList.contains('open')) return;
+      if (nav && nav.contains(e.target)) return;
+      if (mobileMenu.contains(e.target)) return;
+      setMenu(false);
     });
   }
 
@@ -72,21 +92,459 @@
     if (progressBar) progressBar.style.transform = `scaleX(${progress})`;
     if (nav) nav.classList.toggle('scrolled', window.scrollY > 8);
 
-    // Active nav link
     const probe = window.scrollY + 140;
     let currentId = '';
     for (const section of pageSections) {
       const top = section.getBoundingClientRect().top + window.scrollY;
       if (top <= probe) currentId = section.id;
     }
-    // At the very bottom the last section (Contact) may never reach the probe
-    if (pageSections.length && window.innerHeight + window.scrollY >= doc.scrollHeight - 2) {
+    if (
+      pageSections.length &&
+      window.innerHeight + window.scrollY >= doc.scrollHeight - 2
+    ) {
       currentId = pageSections[pageSections.length - 1].id;
     }
     navLinkEls.forEach((a) => {
       a.classList.toggle('active', a.getAttribute('href') === `#${currentId}`);
     });
   });
+
+  /* ------------------------------------------------------------
+     Hero name letters — staggered rise, then react as a "signal
+     field" to the cursor (pull, lift, tilt, color shift).
+     ------------------------------------------------------------ */
+  const heroName = $('#heroName');
+  let nameLetters = [];
+  let pointerX = -9999;
+  let pointerY = -9999;
+  let lettersFrame = 0;
+  const LETTER_FIELD_RADIUS = 170;
+
+  function updateLetters() {
+    lettersFrame = 0;
+    if (!nameLetters.length || reduceMotion || !heroName) return;
+    if (
+      document.documentElement.classList.contains('name-morph-active') ||
+      document.documentElement.classList.contains('name-docked')
+    ) {
+      return;
+    }
+
+    const vh = window.innerHeight || document.documentElement.clientHeight || 1;
+    const active =
+      pointerY >= 0 &&
+      pointerY <= vh &&
+      pointerX > -1000 &&
+      pointerY > -1000;
+
+    nameLetters.forEach((letter) => {
+      const isDot = letter.classList.contains('is-dot');
+      if (!active) {
+        letter.style.transform = '';
+        if (!isDot) letter.classList.remove('is-near');
+        return;
+      }
+      const row = letter.closest('.name-row');
+      if (!row) return;
+      const rr = row.getBoundingClientRect();
+      if (rr.bottom < -260 || rr.top > vh + 260) {
+        letter.style.transform = '';
+        if (!isDot) letter.classList.remove('is-near');
+        return;
+      }
+
+      const cx = rr.left + letter.offsetLeft + letter.offsetWidth / 2;
+      const cy = rr.top + letter.offsetTop + letter.offsetHeight / 2;
+      const dx = pointerX - cx;
+      const dy = pointerY - cy;
+      const dist = Math.sqrt(dx * dx + dy * dy);
+      const t = clamp(1 - dist / LETTER_FIELD_RADIUS, 0, 1);
+
+      if (t <= 0.001) {
+        letter.style.transform = '';
+        if (!isDot) letter.classList.remove('is-near');
+        return;
+      }
+
+      const e = t * t * (3 - 2 * t);
+      const tx = dx * 0.055 * e;
+      const lift = -10 * e;
+      const rot = clamp(dx * 0.045, -7, 7) * e;
+      const scale = 1 + 0.075 * e;
+      letter.style.transform =
+        `translate3d(${tx.toFixed(2)}px, ${lift.toFixed(2)}px, 0) rotate(${rot.toFixed(2)}deg) scale(${scale.toFixed(3)})`;
+
+      if (!isDot) letter.classList.toggle('is-near', t > 0.2);
+    });
+  }
+
+  function scheduleLetters() {
+    if (lettersFrame || reduceMotion) return;
+    lettersFrame = requestAnimationFrame(updateLetters);
+  }
+
+  scrollTasks.push(scheduleLetters);
+
+  function splitHeroName() {
+    if (!heroName || reduceMotion) return;
+
+    let index = 0;
+    function wrap(node) {
+      if (node.nodeType === 3) {
+        const frag = document.createDocumentFragment();
+        for (const ch of node.nodeValue) {
+          if (/\s/.test(ch)) {
+            frag.appendChild(document.createTextNode(ch));
+            continue;
+          }
+          const span = document.createElement('span');
+          span.className = 'name-letter' + (ch === '.' ? ' is-dot' : '');
+          span.textContent = ch;
+          span.style.setProperty('--i', index++);
+          frag.appendChild(span);
+        }
+        return frag;
+      }
+      if (node.nodeType === 1) {
+        const clone = node.cloneNode(false);
+        node.childNodes.forEach((child) => clone.appendChild(wrap(child)));
+        return clone;
+      }
+      return document.createDocumentFragment();
+    }
+
+    const frag = document.createDocumentFragment();
+    Array.from(heroName.childNodes).forEach((child) => frag.appendChild(wrap(child)));
+    clear(heroName);
+    heroName.appendChild(frag);
+    nameLetters = $$('.name-letter', heroName);
+    heroName.classList.add('name-split');
+
+    requestAnimationFrame(() => heroName.classList.add('name-ready'));
+    const total = 760 + nameLetters.length * 34 + 140;
+    setTimeout(() => {
+      heroName.classList.add('name-settled');
+      scheduleLetters();
+    }, total);
+  }
+
+  splitHeroName();
+
+  /* ------------------------------------------------------------
+     Scroll-choreographed name → nav brand.
+     As the hero name reaches the nav it briefly becomes a fixed
+     layer, then each letter glides into the matching brand letter
+     while "Arya" lifts away. Scrolling back reverses it.
+     ------------------------------------------------------------ */
+  function initNameDock() {
+    const brand = $('#brand');
+    const overlay = $('#nameMorph');
+    if (!heroName || !brand || !overlay || reduceMotion || !nameLetters.length) {
+      document.documentElement.classList.remove('name-dock-ready');
+      return;
+    }
+
+    const brandLetters = $$('span', brand);
+    const rows = $$('.name-row', heroName);
+    if (!brandLetters.length || rows.length < 2) {
+      document.documentElement.classList.remove('name-dock-ready');
+      return;
+    }
+
+    const morphSpans = [];
+    const isFade = [];
+    const fadeDelay = [];
+    const targetBrand = [];
+    let fadeCount = 0;
+    let brandIdx = 0;
+
+    nameLetters.forEach((letter) => {
+      const span = document.createElement('span');
+      const dot = letter.classList.contains('is-dot');
+      const row = letter.closest('.name-row');
+      const fade = row === rows[1];
+      span.className =
+        'morph-letter' + (dot ? ' is-dot' : '') + (fade ? ' is-fade' : '');
+      span.textContent = letter.textContent;
+      overlay.appendChild(span);
+
+      morphSpans.push(span);
+      isFade.push(fade);
+      fadeDelay.push(fade ? fadeCount++ * 0.02 : 0);
+
+      if (fade) {
+        targetBrand.push(null);
+      } else {
+        targetBrand.push(brandLetters[brandIdx++] || null);
+      }
+    });
+
+    let startY = 0;
+    let endY = 0;
+    let startRects = [];
+    let targets = [];
+    let dockState = 'hero';
+    let measured = false;
+
+    const smooth = (t) => t * t * (3 - 2 * t);
+
+    function resetHeroLetters() {
+      nameLetters.forEach((letter) => {
+        letter.style.transform = '';
+        if (!letter.classList.contains('is-dot')) letter.classList.remove('is-near');
+      });
+    }
+
+    function measure() {
+      resetHeroLetters();
+
+      const heroCS = getComputedStyle(heroName);
+      overlay.style.fontFamily = heroCS.fontFamily;
+      overlay.style.fontSize = heroCS.fontSize;
+      overlay.style.fontWeight = heroCS.fontWeight;
+      overlay.style.letterSpacing = heroCS.letterSpacing;
+      overlay.style.lineHeight = heroCS.lineHeight;
+
+      const h1Rect = heroName.getBoundingClientRect();
+      const navRect = nav ? nav.getBoundingClientRect() : { height: 64 };
+      const navH = navRect.height || 64;
+      const startTop = navH + 16;
+      const heroDocTop = h1Rect.top + (window.scrollY || window.pageYOffset || 0);
+      startY = Math.max(0, heroDocTop - startTop);
+      const range = clamp((window.innerHeight || 800) * 0.2, 120, 190);
+      endY = startY + range;
+
+      const heroLeft = h1Rect.left;
+      startRects = nameLetters.map((letter) => {
+        const row = letter.closest('.name-row');
+        const rowRect = row.getBoundingClientRect();
+        return {
+          left: heroLeft + (rowRect.left - h1Rect.left) + letter.offsetLeft,
+          top: startTop + (rowRect.top - h1Rect.top) + letter.offsetTop,
+          width: letter.offsetWidth || 1,
+          height: letter.offsetHeight || 1,
+        };
+      });
+
+      targets = morphSpans.map((span, i) => {
+        const brandLetter = targetBrand[i];
+        if (!brandLetter) return null;
+        const rect = brandLetter.getBoundingClientRect();
+        const src = startRects[i];
+        const widthScale = rect.width / src.width;
+        const heightScale = rect.height / src.height;
+        const scale = clamp(widthScale || heightScale || 0.18, 0.08, 0.6);
+        return {
+          left: rect.left,
+          top: rect.top + (rect.height - src.height * scale) / 2,
+          scale,
+        };
+      });
+
+      measured = true;
+      applyDockState();
+    }
+
+    function setClasses(state) {
+      const root = document.documentElement;
+      root.classList.toggle('name-morph-active', state === 'morph');
+      root.classList.toggle('name-docked', state === 'docked');
+      root.classList.toggle('name-brand', state === 'docked');
+      overlay.classList.toggle('active', state === 'morph');
+      if (state === 'hero' && dockState !== 'hero') {
+        resetHeroLetters();
+        scheduleLetters();
+      }
+      dockState = state;
+    }
+
+    function renderMorph(p) {
+      const dockTotal = targets.reduce((n, t) => n + (t ? 1 : 0), 0) || 1;
+      const maxDelay = 0.08;
+      let dockCounter = 0;
+
+      morphSpans.forEach((span, i) => {
+        const src = startRects[i];
+        if (!src) return;
+
+        if (isFade[i]) {
+          const fp = smooth(clamp((p - fadeDelay[i]) / 0.26, 0, 1));
+          const y = src.top - 30 * fp;
+          const scale = 1 - 0.28 * fp;
+          span.style.transform =
+            `translate3d(${src.left.toFixed(2)}px, ${y.toFixed(2)}px, 0) scale(${scale.toFixed(3)})`;
+          span.style.opacity = (1 - fp).toFixed(3);
+          return;
+        }
+
+        const delay =
+          dockTotal > 1 ? dockCounter++ * (maxDelay / (dockTotal - 1)) : 0;
+        const lp = smooth(clamp((p - delay) / (1 - maxDelay), 0, 1));
+        const tgt = targets[i] || { left: src.left, top: src.top, scale: 1 };
+        const x = src.left + (tgt.left - src.left) * lp;
+        const y = src.top + (tgt.top - src.top) * lp;
+        const scale = 1 + (tgt.scale - 1) * lp;
+        span.style.transform =
+          `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
+        span.style.opacity = '1';
+      });
+    }
+
+    function applyDockState() {
+      if (!measured) return;
+      const s = window.scrollY || window.pageYOffset || 0;
+      let state;
+      if (s <= startY + 0.5) state = 'hero';
+      else if (s >= endY - 0.5) state = 'docked';
+      else state = 'morph';
+
+      if (state !== dockState) setClasses(state);
+
+      if (state === 'morph') {
+        renderMorph(clamp((s - startY) / Math.max(1, endY - startY), 0, 1));
+      }
+    }
+
+    scrollTasks.push(applyDockState);
+    window.addEventListener('resize', () => {
+      measure();
+      requestScrollUpdate();
+    });
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready
+        .then(() => {
+          measure();
+          requestScrollUpdate();
+        })
+        .catch(() => {});
+    }
+
+    measure();
+    requestScrollUpdate();
+  }
+
+  initNameDock();
+
+  /* ------------------------------------------------------------
+     Custom cursor: a mint core with a velocity-spun gold orbit
+     and a contextual tag on interactive elements.
+     ------------------------------------------------------------ */
+  function initCursor() {
+    const root = $('#cursor');
+    const orbit = $('#cursorOrbit');
+    const label = $('#cursorLabel');
+    if (!root || !orbit || !label) return;
+    if (reduceMotion || !finePointer || typeof PointerEvent === 'undefined') return;
+
+    document.documentElement.classList.add('has-cursor');
+
+    let mx = -100;
+    let my = -100;
+    let coreX = -100;
+    let coreY = -100;
+    let ringX = -100;
+    let ringY = -100;
+    let lastX = -100;
+    let lastY = -100;
+    let rot = 0;
+    let visible = false;
+
+    const showAt = (x, y) => {
+      mx = x;
+      my = y;
+      if (!visible) {
+        visible = true;
+        coreX = ringX = x;
+        coreY = ringY = y;
+        lastX = x;
+        lastY = y;
+        root.classList.add('visible');
+      }
+    };
+
+    const hide = () => {
+      visible = false;
+      root.classList.remove('visible', 'is-active', 'is-field');
+      label.textContent = '';
+      pointerX = -9999;
+      pointerY = -9999;
+      scheduleLetters();
+    };
+
+    const setHover = (target) => {
+      const el = target && target.nodeType === 1 ? target : target && target.parentElement;
+      if (!el || typeof el.closest !== 'function') return;
+      const trigger = el.closest('[data-cursor], a, button');
+      const field = !!el.closest('.hero-name');
+
+      root.classList.toggle('is-field', field && !trigger);
+
+      if (trigger) {
+        label.textContent =
+          trigger.dataset.cursor || (trigger.matches('button') ? 'OPEN' : 'GO');
+        root.classList.add('is-active');
+      } else {
+        root.classList.remove('is-active');
+        label.textContent = '';
+      }
+    };
+
+    const tick = () => {
+      requestAnimationFrame(tick);
+      if (!visible) return;
+
+      coreX += (mx - coreX) * 0.62;
+      coreY += (my - coreY) * 0.62;
+      ringX += (mx - ringX) * 0.16;
+      ringY += (my - ringY) * 0.16;
+
+      const vx = mx - lastX;
+      const vy = my - lastY;
+      const speed = Math.min(Math.sqrt(vx * vx + vy * vy), 45);
+      lastX = mx;
+      lastY = my;
+
+      // Idle drift + spin proportional to pointer speed.
+      rot += 0.18 + speed * 0.3;
+
+      root.style.transform = `translate3d(${coreX.toFixed(2)}px, ${coreY.toFixed(2)}px, 0)`;
+      orbit.style.transform =
+        `translate3d(${(ringX - coreX).toFixed(2)}px, ${(ringY - coreY).toFixed(2)}px, 0) rotate(${rot.toFixed(1)}deg)`;
+      root.classList.toggle('flip-x', coreX > window.innerWidth - 130);
+      root.classList.toggle('flip-y', coreY > window.innerHeight - 70);
+    };
+
+    window.addEventListener(
+      'pointermove',
+      (e) => {
+        if (e.pointerType === 'touch') return;
+        showAt(e.clientX, e.clientY);
+        pointerX = e.clientX;
+        pointerY = e.clientY;
+        scheduleLetters();
+      },
+      { passive: true }
+    );
+
+    document.addEventListener(
+      'pointerover',
+      (e) => {
+        if (e.pointerType === 'touch') return;
+        setHover(e.target);
+      },
+      { passive: true }
+    );
+
+    document.documentElement.addEventListener('mouseleave', hide);
+    window.addEventListener('blur', hide);
+    window.addEventListener('mouseout', (e) => {
+      if (!e.relatedTarget) hide();
+    });
+
+    tick();
+  }
+
+  initCursor();
 
   /* ------------------------------------------------------------
      Reveal on scroll
@@ -102,12 +560,36 @@
           }
         });
       },
-      { threshold: 0.12, rootMargin: '0px 0px -40px 0px' }
+      { threshold: 0.1, rootMargin: '0px 0px -36px 0px' }
     );
     revealEls.forEach((el) => revealObserver.observe(el));
   } else {
     revealEls.forEach((el) => el.classList.add('in'));
   }
+
+  /* ------------------------------------------------------------
+     Contact buttons — targets stay hidden in markup (no visible
+     links); clicks open the right destination.
+     ------------------------------------------------------------ */
+  const CONTACT_LINKS = {
+    // TODO: replace the placeholder email with the real address.
+    email: 'mailto:vineeta.arya.contact@example.com',
+    github: 'https://github.com/vinnu8',
+    linkedin: 'https://linkedin.com/in/vineeta-arya-aa9612394',
+    kryvnexus: 'https://github.com/KryvNexus-Technologies',
+  };
+
+  $$('[data-contact]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const target = CONTACT_LINKS[btn.dataset.contact];
+      if (!target) return;
+      if (target.startsWith('mailto:')) {
+        window.location.href = target;
+      } else {
+        window.open(target, '_blank', 'noopener,noreferrer');
+      }
+    });
+  });
 
   /* ------------------------------------------------------------
      Projects: one-by-one sticky deck + depth + cover tilt
@@ -116,7 +598,6 @@
   const projectCards = projectStack ? $$('.project-card', projectStack) : [];
 
   if (projectCards.length) {
-    // Each card reveals as it enters the viewport while scrolling
     if ('IntersectionObserver' in window && !reduceMotion) {
       const projectObserver = new IntersectionObserver(
         (entries, observer) => {
@@ -134,8 +615,7 @@
       projectCards.forEach((card) => card.classList.add('in'));
     }
 
-    // Depth effect: as the next card slides over, the pinned one sinks back
-    const desktopMQ = window.matchMedia('(min-width: 861px)');
+    const desktopMQ = mq('(min-width: 861px)');
     const NAV_H = 64;
 
     function updateDepth() {
@@ -167,15 +647,14 @@
     scrollTasks.push(updateDepth);
     if (desktopMQ.addEventListener) desktopMQ.addEventListener('change', updateDepth);
 
-    // 3D tilt on cover panels (fine pointers only)
-    const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
     if (!reduceMotion && finePointer) {
       $$('[data-tilt]').forEach((cover) => {
         let frame = 0;
         let px = 0;
         let py = 0;
 
-        cover.addEventListener('mousemove', (e) => {
+        cover.addEventListener('pointermove', (e) => {
+          if (e.pointerType === 'touch') return;
           const rect = cover.getBoundingClientRect();
           px = (e.clientX - rect.left) / rect.width - 0.5;
           py = (e.clientY - rect.top) / rect.height - 0.5;
@@ -187,8 +666,8 @@
           });
         });
 
-        cover.addEventListener('mouseleave', () => {
-          cover.style.transition = 'transform .5s cubic-bezier(.16,.84,.44,1), border-color .3s ease';
+        cover.addEventListener('pointerleave', () => {
+          cover.style.transition = 'transform .5s cubic-bezier(.2,.8,.2,1), border-color .3s ease';
           cover.style.transform = 'perspective(900px) rotateX(0deg) rotateY(0deg) scale(1)';
         });
       });
@@ -251,14 +730,21 @@
   }
 
   async function fetchJSON(url, timeout = 9000) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeout);
+    let controller = null;
+    let timer = 0;
     try {
-      const res = await fetch(url, { signal: controller.signal, cache: 'no-store' });
+      if (typeof AbortController !== 'undefined') {
+        controller = new AbortController();
+        timer = setTimeout(() => controller.abort(), timeout);
+      }
+      const res = await fetch(
+        url,
+        controller ? { signal: controller.signal, cache: 'no-store' } : { cache: 'no-store' }
+      );
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       return await res.json();
     } finally {
-      clearTimeout(timer);
+      if (timer) clearTimeout(timer);
     }
   }
 
@@ -268,7 +754,6 @@
       const user = await fetchJSON(PROFILE_API);
       setStat('repos', user.public_repos);
       setStat('followers', user.followers);
-      setStat('following', user.following);
     } catch (err) {
       console.warn('[portfolio] GitHub profile request failed:', err);
     }
@@ -305,9 +790,10 @@
     const el = $('#graphStatus');
     if (!el) return;
     el.classList.toggle('offline', !live);
-    el.replaceChildren();
+    clear(el);
     const dot = document.createElement('i');
-    el.append(dot, document.createTextNode(label));
+    el.appendChild(dot);
+    el.appendChild(document.createTextNode(label));
   }
 
   function renderCalendar(days, total, activeDays) {
@@ -321,10 +807,10 @@
     const parse = (s) => new Date(`${s}T00:00:00`);
     const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-    grid.replaceChildren();
-    monthsEl.replaceChildren();
+    clear(grid);
+    clear(monthsEl);
 
-    const firstDow = parse(days[0].date).getDay(); // 0 = Sunday
+    const firstDow = parse(days[0].date).getDay();
     const totalSlots = firstDow + days.length;
     const weeks = Math.ceil(totalSlots / 7);
 
@@ -339,7 +825,11 @@
         const level = clamp(day.level, 0, 4);
         cell.classList.add(`l${level}`);
         const dt = parse(day.date);
-        const nice = dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+        const nice = dt.toLocaleDateString('en-US', {
+          month: 'short',
+          day: 'numeric',
+          year: 'numeric',
+        });
         cell.title = `${day.count} contribution${day.count === 1 ? '' : 's'} on ${nice}`;
         if (day.count > 0) cells.push(cell);
       } else {
@@ -348,7 +838,6 @@
       grid.appendChild(cell);
     }
 
-    // Month labels aligned to week columns (12px cell + 3px gap = 15px)
     let lastMonth = -1;
     for (let w = 0; w < weeks; w++) {
       let dayIndex = w * 7 - firstDow;
@@ -379,14 +868,12 @@
     track.hidden = false;
     if (placeholder) placeholder.remove();
 
-    // Show the most recent weeks first on narrow screens
     requestAnimationFrame(() => {
       if (scroller && scroller.scrollWidth > scroller.clientWidth) {
         scroller.scrollLeft = scroller.scrollWidth;
       }
     });
 
-    // Pop non-zero cells when the graph scrolls into view
     if (cells.length && 'IntersectionObserver' in window && !reduceMotion) {
       const popObserver = new IntersectionObserver(
         (entries) => {
@@ -408,7 +895,7 @@
   function renderGraphError() {
     const placeholder = $('#calPlaceholder');
     if (placeholder) {
-      placeholder.innerHTML = 'Live contribution data is unavailable right now. <a href="https://github.com/vinnu8" target="_blank" rel="noopener">View the graph on GitHub &nearr;</a>';
+      placeholder.textContent = 'Live contribution data is unavailable right now.';
     }
     setGraphStatus('Offline', false);
   }
@@ -444,6 +931,133 @@
     }
   })();
 
-  // Kick off initial UI sync once DOM is ready (script is deferred)
+  /* ------------------------------------------------------------
+     Privacy receipt — measured locally in the footer.
+     ------------------------------------------------------------ */
+  function updatePrivacyReceipt() {
+    const receipt = $('#privacyReceipt');
+    if (!receipt) return;
+    const set = (id, value) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = value;
+    };
+
+    let cookies = 0;
+    try {
+      cookies = document.cookie
+        ? document.cookie.split(';').filter((c) => c.trim()).length
+        : 0;
+    } catch {}
+    set('receiptCookies', String(cookies));
+
+    let stored = 0;
+    try {
+      if (window.localStorage) stored += localStorage.length;
+      if (window.sessionStorage) stored += sessionStorage.length;
+    } catch {}
+    set('receiptStorage', stored === 0 ? 'none' : String(stored));
+
+    let externalScripts = 0;
+    $$('script[src]').forEach((s) => {
+      try {
+        if (new URL(s.src, location.href).origin !== location.origin) {
+          externalScripts++;
+        }
+      } catch {}
+    });
+    set('receiptScripts', String(externalScripts));
+
+    const weightEl = $('#receiptWeight');
+    if (!weightEl) return;
+
+    const entryBytes = (entry) =>
+      entry.encodedBodySize || entry.decodedBodySize || entry.transferSize || 0;
+
+    const perfSizes = () => {
+      const sizes = new Map();
+      try {
+        if (performance.getEntriesByType) {
+          const navEntry = performance.getEntriesByType('navigation')[0];
+          if (navEntry) {
+            sizes.set(new URL(location.href).href, entryBytes(navEntry));
+          }
+          performance.getEntriesByType('resource').forEach((entry) => {
+            try {
+              sizes.set(new URL(entry.name).href, entryBytes(entry));
+            } catch {}
+          });
+        }
+      } catch {}
+      return sizes;
+    };
+
+    const ownAssets = () => {
+      const urls = new Set();
+      try {
+        urls.add(new URL(location.href).href);
+      } catch {}
+      $$('link[rel="stylesheet"][href], script[src]').forEach((el) => {
+        const raw = el.getAttribute('href') || el.getAttribute('src');
+        try {
+          const url = new URL(raw, location.href);
+          if (url.origin === location.origin) urls.add(url.href);
+        } catch {}
+      });
+      return Array.from(urls);
+    };
+
+    const fetchedSizes = new Map();
+    const fetchPromises = new Map();
+    const fetchSizes = (url) => {
+      if (fetchedSizes.has(url)) return Promise.resolve(fetchedSizes.get(url));
+      if (fetchPromises.has(url)) return fetchPromises.get(url);
+      const promise = (async () => {
+        let size = 0;
+        try {
+          const res = await fetch(url, {
+            cache: 'no-store',
+            credentials: 'same-origin',
+          });
+          if (res.ok) {
+            const header = parseInt(res.headers.get('content-length') || '', 10);
+            const body = await res.arrayBuffer();
+            size = Number.isFinite(header) && header > 0 ? header : body.byteLength;
+          }
+        } catch {}
+        fetchedSizes.set(url, size);
+        return size;
+      })();
+      fetchPromises.set(url, promise);
+      return promise;
+    };
+
+    const formatWeight = (bytes) =>
+      bytes > 0 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : '—';
+
+    const refreshWeight = async () => {
+      const assets = ownAssets();
+      const perf = perfSizes();
+      const sizes = await Promise.all(
+        assets.map(async (url) => {
+          const measured = perf.get(url) || 0;
+          if (measured > 0) {
+            fetchedSizes.set(url, measured);
+            return measured;
+          }
+          // Cached or restricted timing entries can report 0; measure our own
+          // same-origin assets directly instead (never third-party requests).
+          return fetchSizes(url);
+        })
+      );
+      weightEl.textContent = formatWeight(sizes.reduce((a, b) => a + b, 0));
+    };
+
+    refreshWeight();
+    window.addEventListener('load', refreshWeight, { once: true });
+    setTimeout(refreshWeight, 3500);
+  }
+
+  updatePrivacyReceipt();
+
   requestScrollUpdate();
 })();
