@@ -10,22 +10,21 @@
 
   if (typeof window === 'undefined' || typeof document === 'undefined') return;
 
-  /* Tuned for a quiet cyan-blue background: fewer particles, a softer
-     grid, a slower stir and dye that fades a little quicker than the
-     original's 5. */
+  /* Original Originkit constants, kept verbatim. Mobile performance
+     scaling happens in QUALITY below and never changes these colours. */
   const CONFIG = {
     colors: {
-      slow: '#03182A',
-      fast: '#18A8E8',
-      glint: '#A8F0FF',
+      slow: '#22001D',
+      fast: '#017AFF',
+      glint: '#A1ECFF',
     },
-    background: '#030B13',
-    particles: { count: 5, size: 1, inertia: 0.5 },
-    dye: { show: true, fade: 6 },
-    strength: 3.6,
+    background: '#000000',
+    particles: { count: 7, size: 1, inertia: 0 },
+    dye: { show: true, fade: 5 },
+    strength: 5,
     stir: true,
-    iterations: 14,
-    detail: 4,
+    iterations: 18,
+    detail: 5,
   };
 
   const CELL_SIZE = 32;
@@ -41,17 +40,88 @@
   const GRID_MAX = 1024;
   const DPR_CAP = 2;
 
-  const STIR_STROKE = 0.7;
-  const STIR_PAUSE_MIN = 1.4;
-  const STIR_PAUSE_MAX = 3.2;
+  const STIR_STROKE = 0.55;
+  const STIR_PAUSE_MIN = 0.9;
+  const STIR_PAUSE_MAX = 2.2;
   const HOVER_HOLD = 400;
 
   const nowMs = () =>
     typeof performance !== 'undefined' ? performance.now() : Date.now();
 
   const STEP = 1 / 60;
-  const WARMUP = 180;
-  const STILL_WARMUP = 140;
+  const WARMUP = 240;
+  const STILL_WARMUP = 260;
+
+  /* Phones get lower simulation/drawing pressure, never a different
+     palette. Desktop/null values mean "use the original CONFIG value". */
+  function detectQuality() {
+    const nav = typeof navigator !== 'undefined' ? navigator : {};
+    const hasMQ = typeof window.matchMedia === 'function';
+    const coarse =
+      hasMQ &&
+      (window.matchMedia('(pointer: coarse)').matches ||
+        window.matchMedia('(any-pointer: coarse)').matches);
+    const width = window.innerWidth || document.documentElement.clientWidth || 1024;
+    const height = window.innerHeight || document.documentElement.clientHeight || 768;
+    const shortSide = Math.min(width, height);
+    const cores = nav.hardwareConcurrency || 8;
+    const memory = nav.deviceMemory || 8;
+    const lowPower = cores <= 4 || memory <= 3;
+
+    if (coarse && (width <= 640 || shortSide <= 520)) {
+      return lowPower
+        ? {
+            dprCap: 1.25,
+            particleCount: 3,
+            detail: 4,
+            iterations: 12,
+            warmup: 90,
+            stillWarmup: 70,
+            warmupStepsPerFrame: 4,
+            rebuildDelay: 300,
+            gridChange: 0.14,
+          }
+        : {
+            dprCap: 1.5,
+            particleCount: 4,
+            detail: 5,
+            iterations: 16,
+            warmup: 140,
+            stillWarmup: 110,
+            warmupStepsPerFrame: 7,
+            rebuildDelay: 260,
+            gridChange: 0.12,
+          };
+    }
+
+    if (coarse && width <= 1100) {
+      return {
+        dprCap: 1.75,
+        particleCount: 5,
+        detail: 5,
+        iterations: 16,
+        warmup: 170,
+        stillWarmup: 130,
+        warmupStepsPerFrame: 8,
+        rebuildDelay: 220,
+        gridChange: 0.08,
+      };
+    }
+
+    return {
+      dprCap: DPR_CAP,
+      particleCount: null,
+      detail: null,
+      iterations: null,
+      warmup: WARMUP,
+      stillWarmup: STILL_WARMUP,
+      warmupStepsPerFrame: 12,
+      rebuildDelay: 180,
+      gridChange: 0.04,
+    };
+  }
+
+  const QUALITY = detectQuality();
 
   /* ------------------------------------------------------------- shaders */
 
@@ -486,6 +556,13 @@ void main(void){
     );
   }
 
+  const effectiveParticleCount = () =>
+    QUALITY.particleCount == null ? CONFIG.particles.count : QUALITY.particleCount;
+  const effectiveDetail = () =>
+    QUALITY.detail == null ? CONFIG.detail : QUALITY.detail;
+  const effectiveIterations = () =>
+    QUALITY.iterations == null ? CONFIG.iterations : QUALITY.iterations;
+
   function decayFor(perFrame, dt, scale) {
     return Math.pow(perFrame, scale * dt * 60);
   }
@@ -662,6 +739,12 @@ void main(void){
 
     let elapsed = 0;
     let lastNow = 0;
+    let warmupRemaining = 0;
+    let pendingGridW = 0;
+    let pendingGridH = 0;
+    let debounceGridW = 0;
+    let debounceGridH = 0;
+    let gridRebuildAt = 0;
 
     const pointer = {
       x: 0,
@@ -866,7 +949,6 @@ void main(void){
       dropFluid();
       gridW = w;
       gridH = h;
-      aspect = w / h;
 
       const mk = () => makeFBO(gl, w, h, fmt);
       const va = mk();
@@ -876,11 +958,15 @@ void main(void){
       const da = makeFBO(gl, w, h, fmt, true);
       const db = makeFBO(gl, w, h, fmt, true);
       divergence = mk();
-      if (!va || !vb || !pa || !pb || !da || !db || !divergence) return;
+      if (!va || !vb || !pa || !pb || !da || !db || !divergence) {
+        host.classList.add('nebula-failed');
+        return;
+      }
       velocity = { read: va, write: vb };
       pressure = { read: pa, write: pb };
       dyeRT = { read: da, write: db };
       warmed = false;
+      warmupRemaining = 0;
     }
 
     function buildParticles(side) {
@@ -891,7 +977,10 @@ void main(void){
 
       const pa = makeFBO(gl, side, side, fmt);
       const pb = makeFBO(gl, side, side, fmt);
-      if (!pa || !pb) return;
+      if (!pa || !pb) {
+        host.classList.add('nebula-failed');
+        return;
+      }
       particleData = { read: pa, write: pb };
 
       const uvs = new Float32Array(partCount * 2);
@@ -912,6 +1001,7 @@ void main(void){
       blit(particleData.write);
       swap(particleData);
       warmed = false;
+      warmupRemaining = 0;
     }
 
     /* --------------------------------------------------------- stir */
@@ -991,7 +1081,7 @@ void main(void){
       fluidUniforms(ps);
       u1f(ps, 'alpha', -CELL_SIZE * CELL_SIZE);
       bindTex(ps, 'divergence', divergence.tex, 1);
-      const iters = Math.max(1, Math.round(cfg.iterations));
+      const iters = Math.max(1, Math.round(effectiveIterations()));
       for (let i = 0; i < iters; i++) {
         bindTex(ps, 'pressure', pressure.read.tex, 0);
         blit(pressure.write);
@@ -1112,7 +1202,7 @@ void main(void){
 
     function resize() {
       if (!gl || disposed) return;
-      dpr = Math.min(window.devicePixelRatio || 1, DPR_CAP);
+      dpr = Math.min(window.devicePixelRatio || 1, QUALITY.dprCap);
       const cssW = Math.max(1, host.clientWidth || window.innerWidth);
       const cssH = Math.max(1, host.clientHeight || window.innerHeight);
       const cw = Math.max(1, Math.round(cssW * dpr));
@@ -1122,17 +1212,43 @@ void main(void){
         canvas.height = ch;
       }
 
-      const s = fluidScale(cfg.detail);
+      // Keep the pointer/simulation aspect current even while a grid
+      // rebuild is debounced. The grid is a sampling density, not the
+      // source of truth for the clip-space aspect transform.
+      aspect = cssW / cssH;
+
+      const s = fluidScale(effectiveDetail());
       const w = Math.max(8, Math.min(GRID_MAX, Math.round(cssW * s)));
       const h = Math.max(8, Math.min(GRID_MAX, Math.round(cssH * s)));
-      if (
-        Math.abs(w - gridW) / Math.max(1, gridW) > 0.04 ||
-        Math.abs(h - gridH) / Math.max(1, gridH) > 0.04
-      ) {
+      pendingGridW = w;
+      pendingGridH = h;
+
+      if (!gridW || !gridH || !velocity || !pressure || !dyeRT) {
+        gridRebuildAt = 0;
         buildFluid(w, h);
+      } else {
+        const changed =
+          Math.abs(w - gridW) / Math.max(1, gridW) > QUALITY.gridChange ||
+          Math.abs(h - gridH) / Math.max(1, gridH) > QUALITY.gridChange;
+
+        if (changed) {
+          if (
+            gridRebuildAt === 0 ||
+            debounceGridW !== w ||
+            debounceGridH !== h
+          ) {
+            debounceGridW = w;
+            debounceGridH = h;
+            gridRebuildAt = nowMs() + QUALITY.rebuildDelay;
+          }
+        } else {
+          gridRebuildAt = 0;
+          debounceGridW = w;
+          debounceGridH = h;
+        }
       }
 
-      const side = particleSide(cfg.particles.count);
+      const side = particleSide(effectiveParticleCount());
       if (side !== partSide) buildParticles(side);
     }
 
@@ -1149,24 +1265,46 @@ void main(void){
       lastNow = now;
       resize();
 
+      if (gridRebuildAt && now >= gridRebuildAt) {
+        gridRebuildAt = 0;
+        if (pendingGridW && pendingGridH) buildFluid(pendingGridW, pendingGridH);
+      }
+
       const ptr = pointer;
 
       if (!warmed && velocity && particleData) {
-        const n = reduceMotion ? STILL_WARMUP : WARMUP;
-        if (cfg.stir) {
-          for (let i = 0; i < n; i++) {
+        if (!cfg.stir) {
+          warmed = true;
+          warmupRemaining = 0;
+        } else {
+          if (warmupRemaining <= 0) {
+            warmupRemaining = reduceMotion ? QUALITY.stillWarmup : QUALITY.warmup;
+          }
+
+          // Chunk the pre-roll so a phone does not spend hundreds of
+          // milliseconds inside one first-frame task.
+          const warmStart = nowMs();
+          let warmSteps = 0;
+          while (
+            warmupRemaining > 0 &&
+            warmSteps < QUALITY.warmupStepsPerFrame &&
+            nowMs() - warmStart < 12
+          ) {
             elapsed += STEP;
             const down = stirPointer();
             stepFluid(STEP, down);
             stepParticles(STEP);
             ptr.lastX = ptr.x;
             ptr.lastY = ptr.y;
+            warmupRemaining--;
+            warmSteps++;
           }
+
+          if (warmupRemaining <= 0) warmed = true;
         }
-        warmed = true;
       }
 
-      if (!reduceMotion && dt > 0) {
+      if (!reduceMotion && dt > 0 && warmed) {
         elapsed += dt;
         const hovering = ptr.over && ptr.known && now - ptr.moveAt < HOVER_HOLD;
         if (hovering) {
@@ -1191,7 +1329,10 @@ void main(void){
 
     /* ---------------------------------------------------- listeners */
 
-    if (!init()) return;
+    if (!init()) {
+      host.classList.add('nebula-failed');
+      return;
+    }
 
     const ro =
       typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => resize()) : null;
@@ -1214,11 +1355,11 @@ void main(void){
     if (mq.addEventListener) mq.addEventListener('change', onMQ);
     else if (mq.addListener) mq.addListener(onMQ);
 
-    function track(e) {
+    function updatePointerFromClient(clientX, clientY) {
       const rect = host.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
-      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-      pointer.y = ((rect.height - (e.clientY - rect.top)) / rect.height) * 2 - 1;
+      pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = ((rect.height - (clientY - rect.top)) / rect.height) * 2 - 1;
       if (!pointer.known) {
         pointer.lastX = pointer.x;
         pointer.lastY = pointer.y;
@@ -1226,20 +1367,108 @@ void main(void){
       pointer.known = true;
     }
 
-    const onMove = (e) => {
-      if (e.pointerType === 'touch') return;
+    function track(e) {
+      updatePointerFromClient(e.clientX, e.clientY);
+    }
+
+    let activePointerId = null;
+
+    const onPointerDown = (e) => {
+      if (e.pointerType === 'touch') {
+        if (activePointerId !== null && e.pointerId !== activePointerId) return;
+        activePointerId = e.pointerId;
+      }
       track(e);
       pointer.over = true;
       pointer.moveAt = nowMs();
     };
 
-    const onLeave = () => {
+    const onPointerMove = (e) => {
+      if (
+        e.pointerType === 'touch' &&
+        activePointerId !== null &&
+        e.pointerId !== activePointerId
+      ) {
+        return;
+      }
+      track(e);
+      pointer.over = true;
+      pointer.moveAt = nowMs();
+    };
+
+    const onPointerEnd = (e) => {
+      if (e.pointerType !== 'touch') return;
+      if (activePointerId !== null && e.pointerId !== activePointerId) return;
+      activePointerId = null;
       pointer.over = false;
       pointer.known = false;
     };
 
-    window.addEventListener('pointermove', onMove, { passive: true });
-    window.addEventListener('pointerdown', onMove, { passive: true });
+    window.addEventListener('pointerdown', onPointerDown, { passive: true });
+    window.addEventListener('pointermove', onPointerMove, { passive: true });
+    window.addEventListener('pointerup', onPointerEnd, { passive: true });
+    window.addEventListener('pointercancel', onPointerEnd, { passive: true });
+
+    /* Touch Events remain useful while the browser owns a scroll gesture
+       and has cancelled the corresponding Pointer Events. All listeners
+       are passive, so page scrolling is never blocked. */
+    let activeTouchId = null;
+
+    function activeTouchFromEvent(e) {
+      const touches = e.changedTouches;
+      for (let i = 0; i < touches.length; i++) {
+        const touch = touches[i];
+        if (activeTouchId === null || touch.identifier === activeTouchId) {
+          return touch;
+        }
+      }
+      return null;
+    }
+
+    const onTouchStart = (e) => {
+      if (activeTouchId === null && e.changedTouches.length) {
+        activeTouchId = e.changedTouches[0].identifier;
+      }
+      const touch = activeTouchFromEvent(e);
+      if (!touch) return;
+      updatePointerFromClient(touch.clientX, touch.clientY);
+      pointer.over = true;
+      pointer.moveAt = nowMs();
+    };
+
+    const onTouchMove = (e) => {
+      const touch = activeTouchFromEvent(e);
+      if (!touch) return;
+      updatePointerFromClient(touch.clientX, touch.clientY);
+      pointer.over = true;
+      pointer.moveAt = nowMs();
+    };
+
+    const onTouchEnd = (e) => {
+      let endedActiveTouch = activeTouchId === null;
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        if (e.changedTouches[i].identifier === activeTouchId) {
+          endedActiveTouch = true;
+          break;
+        }
+      }
+      if (!endedActiveTouch) return;
+      activeTouchId = null;
+      pointer.over = false;
+      pointer.known = false;
+    };
+
+    window.addEventListener('touchstart', onTouchStart, { passive: true });
+    window.addEventListener('touchmove', onTouchMove, { passive: true });
+    window.addEventListener('touchend', onTouchEnd, { passive: true });
+    window.addEventListener('touchcancel', onTouchEnd, { passive: true });
+
+    const onLeave = () => {
+      pointer.over = false;
+      pointer.known = false;
+      activePointerId = null;
+    };
+
     document.documentElement.addEventListener('mouseleave', onLeave);
     window.addEventListener('blur', onLeave);
 
@@ -1252,9 +1481,13 @@ void main(void){
       lastNow = 0;
       gridW = gridH = 0;
       partSide = 0;
+      warmupRemaining = 0;
+      host.classList.remove('nebula-failed');
       if (init()) {
         resize();
         raf = requestAnimationFrame(loop);
+      } else {
+        host.classList.add('nebula-failed');
       }
     };
     canvas.addEventListener('webglcontextlost', onLost);

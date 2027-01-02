@@ -608,7 +608,7 @@
             }
           });
         },
-        { threshold: 0.12, rootMargin: '0px 0px -50px 0px' }
+        { threshold: 0.08, rootMargin: '0px 0px -32px 0px' }
       );
       projectCards.forEach((card) => projectObserver.observe(card));
     } else {
@@ -616,17 +616,29 @@
     }
 
     const desktopMQ = mq('(min-width: 861px)');
+    const mobileDeckMQ = mq('(max-width: 860px) and (min-height: 640px)');
     const NAV_H = 64;
 
     function updateDepth() {
-      if (reduceMotion || !desktopMQ.matches) {
+      const isDesktop = desktopMQ.matches;
+      const isMobileDeck = !isDesktop && mobileDeckMQ.matches;
+
+      if (reduceMotion || (!isDesktop && !isMobileDeck)) {
         projectCards.forEach((card) => {
           card.style.transform = '';
           card.style.filter = '';
         });
         return;
       }
-      const span = Math.max(1, window.innerHeight * 0.6);
+
+      const span = Math.max(
+        1,
+        window.innerHeight * (isDesktop ? 0.6 : 0.52)
+      );
+      const nextPinTop = NAV_H + (isDesktop ? 20 : 10);
+      const maxScale = isDesktop ? 0.045 : 0.03;
+      const maxShift = isDesktop ? 8 : 5;
+
       projectCards.forEach((card, i) => {
         const next = projectCards[i + 1];
         if (!next) {
@@ -634,18 +646,22 @@
           card.style.filter = '';
           return;
         }
-        const nextPinTop = NAV_H + 20;
         const nextTop = next.getBoundingClientRect().top;
         const p = clamp(1 - (nextTop - nextPinTop) / span, 0, 1);
-        const scale = 1 - p * 0.045;
-        const shift = -p * 8;
+        const scale = 1 - p * maxScale;
+        const shift = -p * maxShift;
         card.style.transform = `translate3d(0, ${shift.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
-        card.style.filter = `brightness(${(1 - p * 0.25).toFixed(3)})`;
+        // Filtering every stacked card is a desktop-only polish; phones
+        // already pay for the fixed WebGL background.
+        card.style.filter = isDesktop
+          ? `brightness(${(1 - p * 0.25).toFixed(3)})`
+          : '';
       });
     }
 
     scrollTasks.push(updateDepth);
     if (desktopMQ.addEventListener) desktopMQ.addEventListener('change', updateDepth);
+    if (mobileDeckMQ.addEventListener) mobileDeckMQ.addEventListener('change', updateDepth);
 
     if (!reduceMotion && finePointer) {
       $$('[data-tilt]').forEach((cover) => {
